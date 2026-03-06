@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Codex",
+    "slug": "codex",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D0C0A"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.heroesveritas.codex",
+      "buildNumber": "1"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0D0C0A"
+      },
+      "package": "com.heroesveritas.codex"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "extra": {
+      "pikApiUrl": "https://pik-prd-production.up.railway.app",
+      "eas": {
+        "projectId": "d0d5abce-07d4-4715-aae9-88518c3540c9"
+      }
+    }
+  }
+}
