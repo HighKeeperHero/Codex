@@ -121,6 +121,7 @@ async function pikFetch<T>(path: string, opts?: RequestInit): Promise<T> {
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
+        'Accept': 'application/json',
         ...(opts?.headers ?? {}),
       },
     });
@@ -132,10 +133,15 @@ async function pikFetch<T>(path: string, opts?: RequestInit): Promise<T> {
     }
 
     const json = await resp.json();
-    // PIK wraps responses: { data: ..., status: 'ok' }
     return (json.data ?? json) as T;
   } catch (err) {
     clearTimeout(timer);
+    // Tag CORS errors so callers can detect them
+    if (err instanceof TypeError && (err.message.includes('fetch') || err.message.includes('Network'))) {
+      const corsErr = new Error('CORS_OR_OFFLINE');
+      (corsErr as any).isCors = true;
+      throw corsErr;
+    }
     throw err;
   }
 }

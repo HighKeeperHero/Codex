@@ -41,7 +41,8 @@ export function LoginScreen() {
       const data = await fetchHeroes();
       setHeroes(data);
       setUseMock(false);
-    } catch {
+    } catch (err: any) {
+      // CORS on web or offline — use mock data
       setHeroes(MOCK_HEROES);
       setUseMock(true);
     } finally {
@@ -53,6 +54,7 @@ export function LoginScreen() {
     if (signing) return;
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSigning(hero.root_id);
+    setError(null);
     try {
       await signIn(hero.root_id);
     } catch (e) {
