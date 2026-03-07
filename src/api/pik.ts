@@ -268,20 +268,21 @@ export async function fetchHero(rootId: string): Promise<Hero> {
   return mapFullUser(raw);
 }
 
-/** Fetch leaderboard via analytics endpoint */
+/** Fetch leaderboard — derived from heroes list, no extra API call needed */
 export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
-  const raw = await pikFetch<any>('/api/analytics');
-  const heroes = raw.top_heroes ?? [];
-  return heroes.map((h: any, i: number) => ({
-    rank:         i + 1,
-    root_id:      h.root_id ?? '',
-    display_name: h.hero_name ?? 'Unknown Hero',
-    persona:      '',
-    alignment:    h.fate_alignment ?? 'Order',
-    value:        h.fate_xp ?? 0,
-    fate_level:   h.fate_level ?? 1,
-    sessions:     h.total_sessions ?? 0,
-  }));
+  const heroes = await fetchHeroes();
+  return heroes
+    .sort((a, b) => b.progression.total_xp - a.progression.total_xp)
+    .map((h, i) => ({
+      rank:         i + 1,
+      root_id:      h.root_id,
+      display_name: h.display_name,
+      persona:      h.persona,
+      alignment:    h.alignment,
+      value:        h.progression.total_xp,
+      fate_level:   h.progression.fate_level,
+      sessions:     h.progression.sessions_completed,
+    }));
 }
 
 /** Fetch live sessions */
