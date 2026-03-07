@@ -83,6 +83,7 @@ export interface LeaderboardEntry {
   alignment:    Alignment;
   value:        number;
   fate_level:   number;
+  sessions:     number;
 }
 
 export interface Quest {
@@ -146,6 +147,28 @@ async function pikFetch<T>(path: string, opts?: RequestInit): Promise<T> {
   }
 }
 
+// ── Title registry — maps PIK string IDs to display names ────────────────────
+
+const TITLE_REGISTRY: Record<string, string> = {
+  iron_vow:          'Iron-Vowed',
+  ember_watch:       'Hero of the Emberwatch',
+  first_blood:       'First Blood',
+  shadow_walker:     'Shadow Walker',
+  veil_touched:      'Veil-Touched',
+  wild_heart:        'Wild Heart',
+  order_keeper:      'Keeper of Order',
+  fate_seeker:       'Fate Seeker',
+  node_breaker:      'Node Breaker',
+  perfect_run:       'Perfect Run',
+  speed_demon:       'Speed Demon',
+  veteran:           'Veteran',
+  legend:            'Living Legend',
+};
+
+function formatTitleId(id: string): string {
+  return id.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
 // ── Response mappers ─────────────────────────────────────────────────────────
 
 /** Map a raw /api/users list row → Hero summary */
@@ -196,12 +219,22 @@ function mapFullUser(r: any): Hero {
       best_completion_time_secs: prog.best_completion_time_secs ?? null,
       highest_difficulty:       prog.highest_difficulty       ?? 'normal',
     },
-    titles: (prog.titles ?? []).map((t: any) => ({
-      title_id:   t.title_id   ?? t,
-      title_name: t.title_name ?? t,
-      earned_at:  t.earned_at  ?? '',
-      rarity:     t.rarity     ?? 'common',
-    })),
+    titles: (prog.titles ?? []).map((t: any) => {
+      if (typeof t === 'string') {
+        return {
+          title_id:   t,
+          title_name: TITLE_REGISTRY[t] ?? formatTitleId(t),
+          earned_at:  '',
+          rarity:     'common' as Rarity,
+        };
+      }
+      return {
+        title_id:   t.title_id   ?? t,
+        title_name: t.title_name ?? TITLE_REGISTRY[t.title_id] ?? formatTitleId(t.title_id),
+        earned_at:  t.earned_at  ?? '',
+        rarity:     (t.rarity    ?? 'common') as Rarity,
+      };
+    }),
     loot:    [],
     sources: links.map((l: any) => ({
       source_id:   l.source_id,
@@ -235,12 +268,20 @@ export async function fetchHero(rootId: string): Promise<Hero> {
   return mapFullUser(raw);
 }
 
-/** Fetch leaderboard */
-export async function fetchLeaderboard(
-  board: 'xp' | 'level' | 'sessions' = 'xp',
-  limit = 20
-): Promise<LeaderboardEntry[]> {
-  return pikFetch<LeaderboardEntry[]>(`/api/leaderboard?board=${board}&limit=${limit}`);
+/** Fetch leaderboard via analytics endpoint */
+export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
+  const raw = await pikFetch<any>('/api/analytics');
+  const heroes = raw.top_heroes ?? [];
+  return heroes.map((h: any, i: number) => ({
+    rank:         i + 1,
+    root_id:      h.root_id ?? '',
+    display_name: h.hero_name ?? 'Unknown Hero',
+    persona:      '',
+    alignment:    h.fate_alignment ?? 'Order',
+    value:        h.fate_xp ?? 0,
+    fate_level:   h.fate_level ?? 1,
+    sessions:     h.total_sessions ?? 0,
+  }));
 }
 
 /** Fetch live sessions */
