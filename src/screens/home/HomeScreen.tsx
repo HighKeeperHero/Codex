@@ -17,7 +17,7 @@ export function HomeScreen() {
   const { hero, isRefreshing, refreshHero, signOut } = useAuth();
 
   const onRefresh = useCallback(async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try { await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
     await refreshHero();
   }, [refreshHero]);
 
@@ -156,7 +156,7 @@ export function HomeScreen() {
         <TouchableOpacity
           style={styles.signOutBtn}
           onPress={async () => {
-            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            try { await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
             signOut();
           }}
         >

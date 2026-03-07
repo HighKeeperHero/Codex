@@ -52,7 +52,7 @@ export function LoginScreen() {
 
   async function handleSelect(hero: Hero) {
     if (signing) return;
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    try { await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch {}
     setSigning(hero.root_id);
     setError(null);
     try {
@@ -85,10 +85,11 @@ export function LoginScreen() {
         colors={['#1A1208', Colors.background, Colors.background]}
         locations={[0, 0.35, 1]}
         style={StyleSheet.absoluteFill}
+        pointerEvents="none"
       />
 
       {/* Subtle texture overlay */}
-      <View style={styles.noiseOverlay} />
+      <View style={styles.noiseOverlay} pointerEvents="none" />
 
       <ScrollView
         contentContainerStyle={[

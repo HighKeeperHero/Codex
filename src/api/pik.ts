@@ -146,16 +146,93 @@ async function pikFetch<T>(path: string, opts?: RequestInit): Promise<T> {
   }
 }
 
+// ── Response mappers ─────────────────────────────────────────────────────────
+
+/** Map a raw /api/users list row → Hero summary */
+function mapListRow(r: any): Hero {
+  return {
+    root_id:      r.root_id,
+    display_name: r.hero_name   ?? r.display_name ?? 'Unknown Hero',
+    persona:      r.persona_id  ?? '',
+    alignment:    r.fate_alignment ?? r.alignment ?? 'Order',
+    account_type: r.status      ?? 'registered',
+    created_at:   r.created_at  ?? '',
+    progression: {
+      fate_level:               r.fate_level               ?? 1,
+      total_xp:                 r.fate_xp                  ?? 0,
+      xp_to_next_level:         r.xp_needed_for_next       ?? 500,
+      sessions_completed:       r.total_sessions           ?? 0,
+      best_completion_time_secs: null,
+      highest_difficulty:       'normal',
+    },
+    titles:        [],
+    loot:          [],
+    sources:       [],
+    wearable:      null,
+    recent_events: [],
+  };
+}
+
+/** Map a raw /api/users/:id response → full Hero */
+function mapFullUser(r: any): Hero {
+  const identity   = r.identity   ?? r;
+  const persona    = r.persona    ?? {};
+  const prog       = r.progression ?? {};
+  const links      = r.source_links  ?? [];
+  const events     = r.recent_events ?? [];
+
+  return {
+    root_id:      identity.root_id,
+    display_name: persona.hero_name   ?? identity.display_name ?? 'Unknown Hero',
+    persona:      persona.persona_id  ?? '',
+    alignment:    persona.fate_alignment ?? identity.alignment ?? 'Order',
+    account_type: identity.status     ?? 'registered',
+    created_at:   identity.created_at ?? '',
+    progression: {
+      fate_level:               prog.fate_level               ?? 1,
+      total_xp:                 prog.fate_xp                  ?? 0,
+      xp_to_next_level:         prog.xp_needed_for_next       ?? 500,
+      sessions_completed:       prog.total_sessions           ?? 0,
+      best_completion_time_secs: prog.best_completion_time_secs ?? null,
+      highest_difficulty:       prog.highest_difficulty       ?? 'normal',
+    },
+    titles: (prog.titles ?? []).map((t: any) => ({
+      title_id:   t.title_id   ?? t,
+      title_name: t.title_name ?? t,
+      earned_at:  t.earned_at  ?? '',
+      rarity:     t.rarity     ?? 'common',
+    })),
+    loot:    [],
+    sources: links.map((l: any) => ({
+      source_id:   l.source_id,
+      source_name: l.source_name ?? l.source_id,
+      linked_at:   l.granted_at  ?? l.linked_at ?? '',
+      is_active:   l.status === 'active',
+    })),
+    wearable: null,
+    recent_events: events.map((e: any) => ({
+      event_id:   e.event_id   ?? e.id ?? String(Math.random()),
+      event_type: e.event_type ?? e.type ?? 'unknown',
+      payload:    typeof e.payload  === 'string' ? JSON.parse(e.payload  || '{}') : (e.payload  ?? {}),
+      changes:    typeof e.changes  === 'string' ? JSON.parse(e.changes  || '{}') : (e.changes  ?? {}),
+      ts:         e.occurred_at ?? e.ts ?? '',
+      source_id:  e.source_id  ?? null,
+    })),
+  };
+}
+
 // ── API Methods ───────────────────────────────────────────────────────────────
 
 /** Fetch all heroes — used on login/hero selection */
 export async function fetchHeroes(): Promise<Hero[]> {
-  return pikFetch<Hero[]>('/api/users');
+  const raw = await pikFetch<any[]>('/api/users');
+  return raw.map(mapListRow);
 }
 
 /** Fetch a single hero's full profile */
 export async function fetchHero(rootId: string): Promise<Hero> {
-  return pikFetch<Hero>(`/api/users/${rootId}`);
+  const raw = await pikFetch<any>(`/api/users/${rootId}`);
+  return mapFullUser(raw);
 }
 
 /** Fetch leaderboard */
